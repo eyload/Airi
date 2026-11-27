@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0B0714">
+<title>Airi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0B0714}
+body{color:#fff;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#E3CCFF;text-decoration:none}a:hover{color:#F4EAFF}
+button,input{font:inherit;color:inherit}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+#app{position:relative;overflow:hidden;max-width:480px;height:100%;margin:0 auto}
+.blob{position:absolute;border-radius:50%;pointer-events:none;animation:drift 9s ease-in-out infinite alternate}
+.b1{left:-110px;top:40px;width:420px;height:270px;background:linear-gradient(120deg,#7B52E8,#C58BFF);filter:blur(70px);opacity:.34}
+.b2{right:-150px;top:300px;width:380px;height:300px;background:linear-gradient(200deg,#F3A6EC,#8B4FD6);filter:blur(80px);opacity:.22;animation-duration:11s;animation-direction:alternate-reverse}
+.b3{left:-80px;bottom:-60px;width:340px;height:260px;background:#4454C8;filter:blur(80px);opacity:.24}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 45%,rgba(255,255,255,.09));backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.14),0 0 0 .5px rgba(0,0,0,.35),0 18px 40px rgba(5,0,18,.45)}
+@keyframes drift{from{transform:translate(0,0) rotate(0) scale(1)}to{transform:translate(34px,-30px) rotate(24deg) scale(1.15)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes swim{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+@keyframes bounce{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes up{from{transform:translateY(120px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+#view{position:relative;height:100%}
+.screen{position:relative;height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:calc(var(--tg-content-safe-area-inset-top,0px) + 48px) 18px calc(108px + env(safe-area-inset-bottom));animation:rise .6s cubic-bezier(.2,.9,.3,1.2) both}
+.screen::-webkit-scrollbar{display:none}
+.btn{height:54px;padding:0 22px;border:0;border-radius:27px;background:#CDBBE8;color:#21103F;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(0,0,0,.25)}
+.btn:active{transform:scale(.98)}
+.btn.sm{height:50px;min-width:138px;border-radius:25px}
+.btn.round{width:50px;min-width:50px;padding:0;border-radius:50%}
+.field{width:100%;height:52px;padding:0 20px;border-radius:26px;border:1px solid rgba(255,255,255,.14);background:rgba(8,3,20,.5);font-size:17px;outline:none}
+.field:focus{border-color:rgba(205,187,232,.6)}
+::placeholder{color:#B9B1C9}
+.err{padding:0 10px;font-size:14px;color:#FFB4C8}
+.av{flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.round-g{width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff}
+h2.sec{margin:6px 6px -6px;font-size:22px;font-weight:700;letter-spacing:-.3px}
+.sub{font-size:14px;color:#E4DAF4}
+
+/* главная */
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 6px}
+.head h1{font-size:42px;font-weight:700;letter-spacing:-1px}
+.head p{font-size:17px;line-height:1.35;color:#E4DAF4;margin-top:6px}
+.head img{flex:none;width:132px;animation:swim 5s ease-in-out infinite}
+.new{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:34px}
+.new label{padding:4px 8px 0;font-size:15px;font-weight:600}
+.new .btn{height:54px}
+.room-card{display:flex;flex-direction:column;gap:12px;padding:10px 10px 14px;border-radius:34px;color:#fff}
+.thumb{position:relative;overflow:hidden;display:block;height:168px;border-radius:25px;background:linear-gradient(180deg,#221C40,#53437A 62%,#A8839F)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thumb i{position:absolute;border-radius:50%}
+.thumb .badge{position:absolute;left:12px;top:12px;padding:4px 10px;border-radius:12px;background:rgba(11,7,20,.6);font-size:12px;font-weight:600;font-style:normal;border-radius:12px}
+.room-card .row2{display:flex;align-items:center;justify-content:space-between;padding:0 10px;gap:10px}
+.room-card .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.room-card .t b{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{flex:none;padding:9px 18px;border-radius:20px;background:rgba(255,255,255,.2);font-weight:600;font-size:15px}
+.empty{padding:6px;color:#B9B1C9;font-size:15px}
+#nav{position:absolute;left:24px;right:24px;bottom:calc(22px + env(safe-area-inset-bottom));height:66px;display:flex;gap:4px;padding:5px;border-radius:34px}
+#nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:28px;color:#fff;font-size:11px;font-weight:600}
+#nav a.on{background:rgba(255,255,255,.18);color:#E3CCFF}
+
+/* вход */
+.login{justify-content:space-between;padding-top:60px;padding-bottom:22px}
+.login .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.login .mid img{width:240px;animation:swim 6s ease-in-out infinite}
+.login h1{font-size:48px;font-weight:700;letter-spacing:-1.2px}
+.login .mid p{max-width:280px;font-size:18px;line-height:1.4;color:#E4DAF4}
+.login .box{display:flex;flex-direction:column;gap:14px;padding:20px 18px 18px;border-radius:40px}
+.login .box p{text-align:center;font-size:15px;line-height:1.45;color:#EEE6FA}
+
+/* комната */
+.screen.room{gap:0;padding:calc(var(--tg-content-safe-area-inset-top,0px) + 0px) 0 0;overflow:hidden;animation:none}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 14px}
+.bar .ttl{display:flex;flex-direction:column;align-items:center;min-width:0}
+.bar .ttl b{max-width:200px;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .ttl small{font-size:13px;color:#E4DAF4}
+.stage{position:relative;margin:0 8px 14px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000;box-shadow:0 16px 40px rgba(0,0,0,.4);flex:none}
+.stage .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#B9B1C9;font-size:14px;text-align:center;padding:16px}
+.stage .fill{position:absolute;inset:0}
+.stage iframe{width:100%;height:100%;border:0;display:block}
+.ctrl{display:flex;align-items:center;gap:12px;margin:0 14px;padding:7px;border-radius:34px;flex:none}
+.ctrl .grow{flex:1;font-size:14px}
+.eq{display:flex;align-items:center;gap:3px;height:24px}
+.eq i{width:4px;border-radius:2px;background:#E3CCFF;animation:bounce .8s infinite}
+.eq i:nth-child(1){height:18px}.eq i:nth-child(2){height:24px;animation-delay:.2s}.eq i:nth-child(3){height:14px;animation-delay:.4s}
+.icon{width:42px;height:42px;margin-right:4px;border:0;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.swapf{display:flex;gap:8px;margin:10px 14px 0;padding:7px;border-radius:34px;flex:none}
+.swapf .field{height:50px;border-radius:25px;flex:1;min-width:0;font-size:15px}
+.swapf .btn{min-width:0;height:50px;padding:0 18px;border-radius:25px;font-size:15px}
+.chips{display:flex;gap:8px;padding:14px;overflow-x:auto;font-size:14px;font-weight:600;flex:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:24px;color:#fff;white-space:nowrap}
+.chip.off{opacity:.5}
+.chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 16px;font-size:17px}
+.chat>:first-child{margin-top:auto}
+.chat::-webkit-scrollbar{display:none}
+.msg{max-width:80%;overflow-wrap:anywhere;padding:11px 17px;border-radius:22px;animation:rise .4s cubic-bezier(.2,.9,.3,1.3) both}
+.msg.theirs{align-self:flex-start}
+.msg.mine{align-self:flex-end;background:#574479;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.send{display:flex;gap:8px;padding:10px 14px calc(22px + env(safe-area-inset-bottom));flex:none}
+.send input{flex:1;min-width:0;height:50px;padding:0 20px;border-radius:25px;font-size:17px;outline:none}
+
+/* приглашение */
+.screen.invite{padding:0;overflow:hidden;animation:none}
+.float{position:absolute;left:50%;top:160px;margin-left:-70px;width:140px;height:140px;display:flex;align-items:center;justify-content:center;border-radius:44px;animation:swim 4.5s ease-in-out infinite}
+.float img{width:118px}
+.sheet{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;padding:10px 20px 16px;border-radius:44px;animation:up .7s cubic-bezier(.2,.9,.3,1.15) both}
+.sheet .grab{align-self:center;width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.5)}
+.sheet h1{margin-top:8px;text-align:center;font-size:26px;font-weight:700;letter-spacing:-.5px}
+.sheet p{text-align:center;font-size:17px;color:#EEE6FA}
+.sheet .link{padding:17px;border-radius:26px;text-align:center;background:rgba(8,3,20,.5);font-size:15px;overflow-wrap:anywhere}
+.sheet .btn{height:56px;border-radius:28px}
+.sheet .back{height:44px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:17px}
+
+/* профили */
+.who{display:flex;flex-direction:column;align-items:center;gap:8px}
+.who h1{margin-top:4px;font-size:28px;font-weight:700;letter-spacing:-.5px}
+.who .tgok{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600}
+.list{display:flex;flex-direction:column;padding:6px 14px;border-radius:28px}
+.row{display:flex;align-items:center;gap:12px;min-height:62px;color:#fff;font-weight:600}
+.row+.row{border-top:1px solid rgba(255,255,255,.14)}
+.row .n{flex:1}
+.list label.row{justify-content:space-between;min-height:56px;font-weight:400}
+.list input[type=checkbox]{width:24px;height:24px;accent-color:#9A72E0}
+.mini{display:flex;align-items:center;gap:14px;padding:12px;border-radius:30px;color:#fff}
+.mini .th{flex:none;width:84px;height:60px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#221C40,#53437A 62%,#A8839F)}
+.mini .th img{width:100%;height:100%;object-fit:cover;display:block}
+.mini .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-weight:600}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:26px}
+.stat b{font-size:24px;font-weight:700;letter-spacing:-.4px}
+.stat span{font-size:13px;color:#E4DAF4}
+.week{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:16px 18px 12px;border-radius:28px}
+.week .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end;height:96px}
+.week .col i{display:block;width:100%;max-width:26px;border-radius:8px;background:linear-gradient(180deg,#E3CCFF,#7B52E8)}
+.week .col span{font-size:11px;color:#E4DAF4}
+.mb{flex:none;height:36px;padding:0 14px;border:0;border-radius:18px;background:rgba(255,255,255,.2);color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.mb.pri{background:#CDBBE8;color:#21103F}
+.row .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.row .t>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .th{flex:none;width:64px;height:44px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#221C40,#53437A 62%,#A8839F)}
+.row .th img{width:100%;height:100%;object-fit:cover;display:block}
+.addf{display:flex;gap:8px;padding:7px;border-radius:34px}
+.addf .field{height:46px;border-radius:23px;flex:1;min-width:0;font-size:15px}
+.addf .btn{height:46px;min-width:0;padding:0 18px;border-radius:23px;font-size:15px}
+.linkbtn{background:none;border:0;color:#E3CCFF;font-weight:600;font-size:15px;padding:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+  <main id="view"></main>
+  <nav id="nav" class="glass" hidden></nav>
+</div>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tg = window.Telegram?.WebApp;
+const view = $('#view'), nav = $('#nav');
+let token = localStorage.getItem('airi_token'), me = null, cfg = { dev: false }, cleanup = null, startHandled = false;
+
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0B0714'); tg.setBackgroundColor('#0B0714'); } catch {} }
+
+const I = {
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  up: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  next: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E4DAF4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E3CCFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  plane: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',
+  link: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+};
+
+const api = async (p, o = {}) => {
+  const r = await fetch('/api' + p, {
+    method: o.method || 'GET',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: o.body ? JSON.stringify(o.body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 && token) { token = null; me = null; localStorage.removeItem('airi_token'); route(); }
+    throw new Error(j.error || 'Ошибка');
+  }
+  return j;
+};
+
+const COL = ['#6841C6', '#9B418F', '#4350B5', '#574479'];
+const av = (u, s = 30, bd = '') => {
+  const c = COL[[...String(u.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4];
+  return `<span class="av" style="width:${s}px;height:${s}px;background:${c};font-size:${Math.round(s * 0.42)}px${bd ? ';border:2px solid ' + bd : ''}">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc((u.name || '?')[0].toUpperCase())}</span>`;
+};
+const PROV = { youtube: 'YouTube', vk: 'VK Видео' };
+const thumb = (v, cls = 'thumb') => cls === 'thumb'
+  ? `<span class="thumb" aria-hidden="true">${v.provider === 'youtube' ? `<img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="">` : '<i style="right:56px;top:28px;width:54px;height:54px;background:#E9DDE8;box-shadow:0 0 24px rgba(233,205,230,.5)"></i><i style="left:-40px;bottom:-70px;width:280px;height:130px;background:#3B2078"></i><i style="right:-70px;bottom:-84px;width:300px;height:130px;background:#22104D"></i>'}<em class="badge">${PROV[v.provider]}</em></span>`
+  : `<span class="th" aria-hidden="true">${v.provider === 'youtube' ? `<img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="">` : ''}</span>`;
+const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+const go = (p) => { location.hash = '#/' + p; };
+const fail = (e) => { view.innerHTML = `<div class="screen"><div class="glass new"><p>${esc(e.message || e)}</p><a class="btn" href="#/">На главную</a></div></div>`; nav.hidden = true; };
+
+const showNav = (on) => {
+  nav.hidden = !on;
+  if (!on) return;
+  const last = localStorage.getItem('airi_last');
+  const it = (k, href, label, svg) => `<a href="${href}" class="${on === k ? 'on' : ''}">${svg}${label}</a>`;
+  nav.innerHTML =
+    it('home', '#/', 'Главная', '<svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>') +
+    it('room', last ? '#/room/' + last : '#/', 'Комната', '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>') +
+    it('profile', '#/profile', 'Профиль', '<svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c1-5 4.500-7 9-7s8 2 9 7z"/></svg>');
+};
+
+/* ───────── вход ───────── */
+function loginView() {
+  showNav(false);
+  const inTg = !!tg?.initData, widget = !inTg && !cfg.dev && cfg.botUsername;
+  view.innerHTML = `<div class="screen login">
+    <div class="mid"><img src="whale.svg" alt="Кит, маскот Airi"><h1>Airi</h1><p>Один фильм на всех, где бы вы ни были</p></div>
+    <div class="glass box"><p>Для профиля возьмём из Telegram имя, username и фото, если они доступны</p>
+    <div class="err" id="err" hidden></div>
+    <button class="btn" id="go" ${widget ? 'hidden' : ''}>${I.plane}Продолжить с Telegram</button><div id="tgw" style="display:flex;justify-content:center"></div></div></div>`;
+  const auth = async (body) => {
+    const err = $('#err'); err.hidden = true;
+    try {
+      const r = await api('/auth', { method: 'POST', body });
+      token = r.token; me = r.user; localStorage.setItem('airi_token', token); route();
+    } catch (e) { err.textContent = e.message; err.hidden = false; }
+  };
+  $('#go').onclick = () => {
+    if (inTg) return auth({ initData: tg.initData });
+    if (cfg.dev) {
+      let id = localStorage.getItem('airi_dev_id'); if (!id) { id = 'dev' + Math.random().toString(36).slice(2, 8); localStorage.setItem('airi_dev_id', id); }
+      return auth({ dev: { id, first_name: prompt('Имя (dev-режим)', 'Гость') || 'Гость' } });
+    }
+    const err = $('#err'); err.textContent = 'Откройте приложение внутри Telegram'; err.hidden = false;
+  };
+  if (widget) { // открыто в обычном браузере → кнопка Telegram Login Widget (домен нужно указать боту через /setdomain)
+    window.onTgAuth = (u) => auth({ widget: u });
+    const sc = document.createElement('script');
+    sc.async = true; sc.src = 'https://telegram.org/js/telegram-widget.js?22';
+    Object.assign(sc.dataset, { telegramLogin: cfg.botUsername, size: 'large', radius: '28', onauth: 'onTgAuth(user)', requestAccess: 'write' });
+    $('#tgw').appendChild(sc);
+  }
+}
+
+/* ───────── главная ───────── */
+async function homeView() {
+  showNav('home');
+  const rooms = await api('/rooms');
+  view.innerHTML = `<div class="screen">
+    <div class="head"><div><h1>Airi</h1><p>Смотрите вместе, где бы вы ни были</p></div><img src="whale.svg" alt="Кит, маскот Airi"></div>
+    <form class="glass new" id="nf"><label for="url">Новая комната</label>
+      <input class="field" id="url" type="url" inputmode="url" autocomplete="off" placeholder="Ссылка на YouTube или VK Видео">
+      <div class="err" id="err" hidden></div>
+      <button class="btn">Создать комнату</button></form>
+    <h2 class="sec">Недавние</h2>
+    ${rooms.length ? rooms.map((r) => `<a class="glass room-card" href="#/room/${r.id}">${thumb(r.video)}
+      <span class="row2"><span class="t"><b>${esc(r.title)}</b><span class="sub">${PROV[r.video.provider]} · ${r.members} ${plural(r.members, 'участник', 'участника', 'участников')}</span></span><span class="pill">Войти</span></span></a>`).join('') : '<p class="empty">Пока пусто — вставьте ссылку выше и позовите друзей</p>'}
+  </div>`;
+  $('#nf').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $('#err'), btn = e.target.querySelector('button'); err.hidden = true; btn.disabled = true;
+    try { const r = await api('/rooms', { method: 'POST', body: { url: $('#url').value } }); go('room/' + r.id); }
+    catch (x) { err.textContent = x.message; err.hidden = false; btn.disabled = false; }
+  };
+}
+
+/* ───────── плееры ───────── */
+const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Не загрузился ' + src)); document.head.appendChild(s); });
+
+// Общий интерфейс: { play(), pause(), seek(t), time() → число, destroy() }; cb('play'|'pause', time) — действия пользователя
+async function makeYT(el, v, cb) {
+  if (!window.YT?.Player) {
+    await new Promise((res, rej) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev?.(); res(); };
+      loadScript('https://www.youtube.com/iframe_api').catch(rej);
+    });
+  }
+  const host = document.createElement('div'); el.appendChild(host);
+  return new Promise((res) => {
+    let p; const api = { play: () => p.playVideo(), pause: () => p.pauseVideo(), seek: (t) => p.seekTo(t, true), time: () => p.getCurrentTime() || 0, destroy: () => p.destroy() };
+    p = new YT.Player(host, {
+      videoId: v.id, width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => res(api),
+        onStateChange: (e) => { if (e.data === 1) cb('play', p.getCurrentTime()); else if (e.data === 2 || e.data === 0) cb('pause', p.getCurrentTime()); },
+      },
+    });
+  });
+}
+
+// VK Видео: iframe video_ext.php?js_api=1 + https://vk.ru/js/api/videoplayer.js
+async function makeVK(el, v, cb) {
+  if (!window.VK?.VideoPlayer) await loadScript('https://vk.ru/js/api/videoplayer.js');
+  const f = document.createElement('iframe');
+  f.src = `https://vk.ru/video_ext.php?oid=${v.oid}&id=${v.vid}${v.hash ? '&hash=' + v.hash : ''}&hd=2&js_api=1`;
+  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true;
+  el.appendChild(f);
+  const p = VK.VideoPlayer(f);
+  let t = 0;
+  const upd = (s) => { const x = s && (s.time ?? s.currentTime); if (typeof x === 'number') t = x; };
+  p.on('timeupdate', upd);
+  p.on('started', (s) => { upd(s); cb('play', t); });
+  p.on('resumed', (s) => { upd(s); cb('play', t); });
+  p.on('paused', (s) => { upd(s); cb('pause', t); });
+  p.on('ended', (s) => { upd(s); cb('pause', t); });
+  return {
+    play: () => p.play(), pause: () => p.pause(),
+    seek: (x) => { t = x; p.seek(x); },
+    time: () => t, destroy: () => { try { p.destroy?.(); } catch {} f.remove(); },
+  };
+}
+
+/* ───────── комната ───────── */
+async function roomView(id) {
+  showNav(false);
+  const r = await api('/rooms/' + id);
+  localStorage.setItem('airi_last', id);
+  let video = r.video, members = r.members, onlineIds = [], player = null, mountSeq = 0, playing = false, applying = 0, closed = false, ws, last = { t: 0, at: 0 };
+  let exp = { playing: false, time: 0, at: Date.now() };
+
+  view.innerHTML = `<div class="screen room">
+    <div class="bar"><a class="glass round-g" href="#/" aria-label="Назад">${I.back}</a>
+      <div class="ttl"><b>${esc(r.title)}</b><small id="cnt"></small></div>
+      <a class="glass round-g" href="#/invite/${id}" aria-label="Позвать друзей">${I.plus}</a></div>
+    <div class="stage" id="stage"><span class="ph"></span></div>
+    <div class="glass ctrl"><button class="btn sm" id="pp">Смотреть</button><span class="grow">Управление общее</span>
+      <div class="eq" id="eq" hidden aria-hidden="true"><i></i><i></i><i></i></div>
+      <button class="icon" id="swap" aria-label="Другое видео">${I.link}</button></div>
+    <form class="glass swapf" id="sw" hidden><input class="field" id="nu" type="url" placeholder="Ссылка на YouTube или VK Видео"><button class="btn">Включить</button></form>
+    <div class="err" id="err" hidden style="padding:6px 24px 0"></div>
+    <div class="chips" id="chips"></div>
+    <div class="chat" id="chat"></div>
+    <form class="send" id="sf"><input class="glass" id="msg" placeholder="Сообщение" aria-label="Сообщение" autocomplete="off" maxlength="500"><button class="btn round" aria-label="Отправить">${I.up}</button></form>
+  </div>`;
+
+  const stage = $('#stage'), chat = $('#chat');
+  const setPlaying = (p) => { playing = p; $('#pp').textContent = p ? 'Пауза' : 'Смотреть'; $('#eq').hidden = !p; };
+  const wsend = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
+  const showErr = (m) => { const e = $('#err'); e.textContent = m || ''; e.hidden = !m; };
+  const chips = () => {
+    $('#chips').innerHTML = members.map((m) => `<a class="glass chip ${onlineIds.includes(m.id) ? '' : 'off'}" ${m.id === me.id ? '' : `href="#/user/${esc(m.id)}"`}>${av(m, 30)}${m.id === me.id ? 'Ты' : esc(m.name)}</a>`).join('');
+    const n = Math.max(onlineIds.length, 1);
+    $('#cnt').textContent = `${n} в комнате`;
+  };
+  const addMsg = (m) => {
+    const d = document.createElement('div');
+    d.className = 'msg ' + (m.uid === me.id ? 'mine' : 'glass theirs');
+    d.textContent = m.uid === me.id ? m.text : `${m.name}: ${m.text}`;
+    chat.appendChild(d); while (chat.children.length > 60) chat.firstChild.remove();
+    chat.scrollTop = chat.scrollHeight;
+  };
+  r.chat.forEach(addMsg); chips();
+
+  // действие пользователя в плеере → всем остальным
+  const onUser = (type, time) => {
+    if (Date.now() < applying) return; // это эхо от нашего же play()/pause()
+    exp = { playing: type === 'play', time, at: Date.now() };
+    setPlaying(type === 'play'); wsend({ t: type, time });
+  };
+  // состояние от сервера → в плеер
+  async function applyState(s) {
+    exp = { playing: s.playing, time: s.time, at: Date.now() };
+    setPlaying(s.playing);
+    if (!player) return;
+    applying = Date.now() + 1200;
+    try {
+      if (Math.abs((await player.time()) - s.time) > 1.2) player.seek(s.time);
+      s.playing ? player.play() : player.pause();
+    } catch {}
+  }
+  async function mount(v, st) {
+    const seq = ++mountSeq;
+    try { player?.destroy(); } catch {}
+    player = null; video = v;
+    stage.innerHTML = `<span class="ph">Загружаю плеер ${PROV[v.provider]}…</span>`;
+    const el = document.createElement('div'); el.className = 'fill'; stage.appendChild(el);
+    try {
+      const p = await (v.provider === 'vk' ? makeVK : makeYT)(el, v, onUser);
+      if (seq !== mountSeq) { try { p.destroy(); } catch {} return; }
+      player = p; stage.querySelector('.ph')?.remove(); last = { t: 0, at: 0 };
+      if (st) applyState(st);
+    } catch (e) { if (seq === mountSeq) stage.querySelector('.ph').textContent = 'Не удалось загрузить плеер: ' + e.message; }
+  }
+
+  $('#pp').onclick = async () => {
+    if (!player) return;
+    const t = await player.time(); applying = Date.now() + 1200;
+    if (playing) { player.pause(); onUserForce('pause', t); } else { player.play(); onUserForce('play', t); }
+  };
+  const onUserForce = (type, t) => { exp = { playing: type === 'play', time: t, at: Date.now() }; setPlaying(type === 'play'); wsend({ t: type, time: t }); };
+
+  $('#swap').onclick = () => { const f = $('#sw'); f.hidden = !f.hidden; if (!f.hidden) $('#nu').focus(); };
+  $('#sw').onsubmit = async (e) => {
+    e.preventDefault(); showErr('');
+    try { await api(`/rooms/${id}/video`, { method: 'POST', body: { url: $('#nu').value } }); $('#nu').value = ''; $('#sw').hidden = true; }
+    catch (x) { showErr(x.message); }
+  };
+  $('#sf').onsubmit = (e) => { e.preventDefault(); const i = $('#msg'); const text = i.value.trim(); if (text) { wsend({ t: 'chat', text }); i.value = ''; } };
+
+  function connect() {
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?token=${encodeURIComponent(token)}&room=${id}`);
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.t === 'hello') { members = m.members; onlineIds = m.online; chips(); player ? applyState(m.state) : mount(video, m.state); }
+      else if (m.t === 'state') applyState(m.state);
+      else if (m.t === 'chat') addMsg(m.msg);
+      else if (m.t === 'members') { members = m.members; onlineIds = m.online; chips(); }
+      else if (m.t === 'video') { setPlaying(false); mount(m.video, m.state); }
+    };
+    ws.onclose = () => { if (!closed) setTimeout(connect, 1500); };
+  }
+  connect();
+
+  // обнаружение перемотки (скачок времени) + мягкая ресинхронизация
+  const poll = setInterval(async () => {
+    if (!player) return;
+    try {
+      const cur = await player.time(), now = Date.now();
+      const dt = last.at && playing ? (now - last.at) / 1000 : 0;
+      if (last.at && now > applying && Math.abs(cur - last.t - dt) > 2.2) { exp = { playing, time: cur, at: now }; wsend({ t: 'seek', time: cur }); }
+      last = { t: cur, at: now };
+    } catch {}
+  }, 1000);
+  const resync = setInterval(() => { if (playing) wsend({ t: 'sync' }); }, 20000);
+
+  cleanup = () => { closed = true; clearInterval(poll); clearInterval(resync); try { ws.close(); } catch {} try { player?.destroy(); } catch {} };
+}
+
+/* ───────── приглашение ───────── */
+async function inviteView(id) {
+  showNav(false);
+  const { link } = await api(`/rooms/${id}/invite`);
+  view.innerHTML = `<div class="screen invite">
+    <div class="glass float" aria-hidden="true"><img src="whale.svg" alt=""></div>
+    <div class="glass sheet"><span class="grab" aria-hidden="true"></span>
+      <h1>Позови друзей в Airi</h1><p>Отправь ссылку другу в Telegram</p>
+      <div class="link">${esc(link)}</div>
+      <button class="btn" id="cp">Скопировать ссылку</button>
+      <button class="btn" id="sh" style="background:rgba(255,255,255,.16);color:#fff;box-shadow:none" ${tg ? '' : 'hidden'}>Отправить в Telegram</button>
+      <a class="back" href="#/room/${id}">Вернуться в комнату</a></div></div>`;
+  $('#cp').onclick = async () => {
+    try { await navigator.clipboard.writeText(link); }
+    catch { const t = document.createElement('textarea'); t.value = link; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    $('#cp').textContent = 'Скопировано';
+  };
+  $('#sh').onclick = () => tg?.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Смотрим вместе в Airi')}`);
+}
+
+/* ───────── профили, друзья, статистика ───────── */
+const fmt = (sec) => { sec = Math.round(sec); if (sec < 60) return sec ? '~1 мин' : '0 мин'; const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h} ч${m % 60 ? ' ' + (m % 60) + ' мин' : ''}` : `${m} мин`; };
+const dayDate = (ts) => (ts ? new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '—');
+const DN = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const stat = (v, l) => `<div class="glass stat"><b>${v}</b><span>${l}</span></div>`;
+const copyText = async (t) => { try { await navigator.clipboard.writeText(t); } catch { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); document.execCommand('copy'); x.remove(); } };
+const frRow = (u, right = '', sub = '') => `<div class="row"><a href="#/user/${esc(u.id)}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:#fff">${av(u, 42)}<span class="t"><span>${esc(u.name)}</span>${sub ? `<span class="sub" style="font-weight:400">${sub}</span>` : ''}</span></a>${right}</div>`;
+
+async function profileView() {
+  showNav('profile');
+  const [st, fr, inv] = await Promise.all([api('/stats'), api('/friends'), api('/me/invite')]);
+  const s = me.settings, max = Math.max(60, ...st.days.map((d) => d.sec));
+  const H = (t) => `<h2 class="sec" style="font-size:20px">${t}</h2>`;
+  view.innerHTML = `<div class="screen" style="gap:16px;padding-top:calc(var(--tg-content-safe-area-inset-top,0px) + 36px)">
+    <div class="who">${av(me, 104, '#CDBBE8')}<h1>${esc(me.name)}</h1>${me.username ? `<span class="sub">@${esc(me.username)}</span>` : ''}
+      <span class="glass tgok">${I.check}Telegram подключён</span></div>
+
+    ${H('Статистика просмотра')}
+    <div class="stats">${stat(fmt(st.totalSec), 'всего смотрели')}${stat(st.videos, plural(st.videos, 'видео', 'видео', 'видео'))}${stat(st.rooms, plural(st.rooms, 'комната', 'комнаты', 'комнат'))}${stat(st.streak + ' ' + plural(st.streak, 'день', 'дня', 'дней'), 'подряд')}</div>
+    <div class="glass week" aria-label="Просмотр за 7 дней">${st.days.map((d) => `<div class="col"><i title="${fmt(d.sec)}" style="height:${Math.max(4, Math.round((d.sec / max) * 64))}px"></i><span>${DN[new Date(d.d + 'T12:00:00Z').getUTCDay()]}</span></div>`).join('')}</div>
+    ${st.top.length ? `<div class="glass list">${st.top.map((v) => `<div class="row">${thumb(v, 'th')}<span class="t"><span>${esc(v.title)}</span><span class="sub" style="font-weight:400">${PROV[v.provider]} · ${fmt(v.sec)}</span></span></div>`).join('')}</div>` : ''}
+    ${st.withFriends.length ? `${H('Чаще всего смотрим с')}<div class="glass list">${st.withFriends.map((x) => frRow(x.user, `<span class="sub">${fmt(x.sec)}</span>`)).join('')}</div>` : ''}
+
+    ${H('Друзья')}
+    ${fr.incoming.length ? `<div class="glass list">${fr.incoming.map((u) => frRow(u, `<button class="mb pri" data-act="add" data-id="${esc(u.id)}">Принять</button><button class="mb" data-act="del" data-id="${esc(u.id)}" aria-label="Отклонить">✕</button>`, 'хочет дружить')).join('')}</div>` : ''}
+    ${fr.friends.length ? `<div class="glass list">${fr.friends.map((u) => frRow(u, I.next, u.sec ? 'вместе ' + fmt(u.sec) : 'ещё не смотрели вместе')).join('')}</div>` : '<p class="empty">Друзей пока нет — найдите по @username или отправьте ссылку</p>'}
+    ${fr.outgoing.length ? `<div class="glass list">${fr.outgoing.map((u) => frRow(u, `<button class="mb" data-act="del" data-id="${esc(u.id)}">Отменить</button>`, 'заявка отправлена')).join('')}</div>` : ''}
+    <form class="glass addf" id="sf2"><input class="field" id="q" placeholder="@username друга" autocomplete="off" autocapitalize="off"><button class="btn">Найти</button></form>
+    <div id="found"></div>
+    <button class="btn" id="invf" style="height:52px">${tg ? 'Позвать друга в Airi' : 'Скопировать ссылку для друга'}</button>
+    ${fr.recent.length ? `${H('Вместе смотрели')}<div class="glass list">${fr.recent.map((u) => frRow(u, `<button class="mb" data-act="add" data-id="${esc(u.id)}">Добавить</button>`)).join('')}</div>` : ''}
+
+    ${H('Настройки')}
+    <div class="glass list">
+      <label class="row" style="justify-content:space-between;min-height:56px;font-weight:400"><span>Приглашения от бота</span><input type="checkbox" id="s1" ${s.invites ? 'checked' : ''}></label>
+      <label class="row" style="justify-content:space-between;min-height:56px;font-weight:400"><span>Показывать мой username</span><input type="checkbox" id="s2" ${s.showName ? 'checked' : ''}></label></div>
+    <button class="linkbtn" id="out">Выйти</button></div>`;
+
+  const bind = (sel, key) => { $(sel).onchange = async (e) => { try { me.settings = await api('/me/settings', { method: 'PATCH', body: { [key]: e.target.checked } }); } catch { e.target.checked = !e.target.checked; } }; };
+  bind('#s1', 'invites'); bind('#s2', 'showName');
+  $('#out').onclick = () => { token = null; me = null; localStorage.removeItem('airi_token'); route(); };
+  $('#invf').onclick = async () => {
+    const text = 'Давай смотреть видео вместе в Airi';
+    if (tg) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(inv.link)}&text=${encodeURIComponent(text)}`);
+    else { await copyText(inv.link); $('#invf').textContent = 'Скопировано'; }
+  };
+  $('#sf2').onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $('#q').value.trim(), box = $('#found');
+    try {
+      const [u] = await api('/users?q=' + encodeURIComponent(q));
+      box.innerHTML = !u ? '<p class="empty">Никого не нашли. Человек должен хотя бы раз войти в Airi и показывать username в настройках</p>'
+        : `<div class="glass list">${frRow(u, u.status === 'none' ? `<button class="mb pri" data-act="add" data-id="${esc(u.id)}">Добавить</button>` : `<span class="sub">${{ friend: 'уже друг', outgoing: 'заявка отправлена', incoming: 'ждёт ответа' }[u.status]}</span>`)}</div>`;
+    } catch (x) { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+  };
+  view.onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    b.disabled = true;
+    try { await api('/friends/' + encodeURIComponent(b.dataset.id), { method: b.dataset.act === 'add' ? 'POST' : 'DELETE' }); profileView(); } catch { b.disabled = false; }
+  };
+}
+
+async function friendView(uid) {
+  const d = await api('/users/' + encodeURIComponent(uid));
+  if (d.status === 'self') return go('profile');
+  showNav(false);
+  const { user, status, rooms, together, theirSec } = d;
+  const last = localStorage.getItem('airi_last');
+  const ctl = {
+    none: '<button class="btn" data-act="add" style="height:56px;border-radius:28px">Добавить в друзья</button>',
+    incoming: '<button class="btn" data-act="add" style="height:56px;border-radius:28px">Принять заявку</button><button class="linkbtn" data-act="del">Отклонить</button>',
+    outgoing: '<div class="glass" style="height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-weight:600">Заявка отправлена</div><button class="linkbtn" data-act="del">Отменить заявку</button>',
+    friend: '',
+  }[status];
+  view.innerHTML = `<div class="screen" style="gap:18px;padding-top:calc(var(--tg-content-safe-area-inset-top,0px) + 16px);padding-bottom:24px">
+    <a class="glass round-g" href="#/profile" aria-label="Назад">${I.back}</a>
+    <div class="who" style="gap:10px">${av(user, 128, '#E8C4E4')}<h1 style="font-size:32px;letter-spacing:-.6px">${esc(user.name)}</h1>${user.username ? `<span class="sub">@${esc(user.username)}</span>` : ''}
+      ${status === 'friend' ? `<span class="glass tgok">${I.check}Друзья</span>` : ''}</div>
+    ${ctl}
+    <a class="btn" style="height:56px;border-radius:28px" href="${last ? '#/invite/' + last : '#/'}">Позвать смотреть</a>
+    <h2 class="sec" style="font-size:20px;margin-top:8px">Вместе с ${esc(user.name)}</h2>
+    <div class="stats">${stat(fmt(together.sec), 'смотрели вместе')}${stat(together.rooms, plural(together.rooms, 'общая комната', 'общие комнаты', 'общих комнат'))}${stat(dayDate(together.last), 'последний раз')}${theirSec !== null ? stat(fmt(theirSec), 'всего смотрит') : ''}</div>
+    <h2 class="sec" style="font-size:20px">Общие комнаты</h2>
+    ${rooms.length ? rooms.map((r) => `<a class="glass mini" href="#/room/${r.id}">${thumb(r.video, 'th')}<span class="t"><span>${esc(r.title)}</span><span class="sub" style="font-weight:400">${PROV[r.video.provider]}</span></span></a>`).join('') : '<p class="empty">Общих комнат пока нет</p>'}</div>`;
+  view.onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    b.disabled = true;
+    try { await api('/friends/' + encodeURIComponent(uid), { method: b.dataset.act === 'add' ? 'POST' : 'DELETE' }); friendView(uid); } catch { b.disabled = false; }
+  };
+}
+
+/* ───────── роутер ───────── */
+async function route() {
+  cleanup?.(); cleanup = null; view.onclick = null;
+  if (!token) return loginView();
+  try {
+    if (!me) me = await api('/me');
+    const sp = tg?.initDataUnsafe?.start_param;
+    if (sp && !startHandled) {
+      startHandled = true; // r_<комната> — приглашение в комнату, f_<пользователь> — приглашение в друзья
+      if (/^r_[\w-]{6,}$/.test(sp)) return go('room/' + sp.slice(2));
+      if (/^f_\w{3,}$/.test(sp)) return go('user/' + sp.slice(2));
+      if (/^[\w-]{6,}$/.test(sp)) return go('room/' + sp);
+    }
+    const [page, arg] = location.hash.replace(/^#\/?/, '').split('/');
+    if (page === 'room' && arg) return await roomView(arg);
+    if (page === 'invite' && arg) return await inviteView(arg);
+    if (page === 'profile') return await profileView();
+    if (page === 'user' && arg) return await friendView(arg);
+    return await homeView();
+  } catch (e) { if (token) fail(e); }
+}
+window.addEventListener('hashchange', route);
+fetch('/api/config').then((r) => r.json()).then((c) => { cfg = c; }).catch(() => {}).finally(route);
+</script>
+</body>
+</html>
